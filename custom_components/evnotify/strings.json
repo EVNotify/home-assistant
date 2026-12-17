@@ -1,0 +1,43 @@
+{
+  "title": "EVNotify",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect EVNotify",
+        "description": "Enter the AKey and token from your EVNotify app settings. After setup, EVNotify appears automatically in the sidebar. Battery percentage and update times are free. EVNotify Premium unlocks more vehicle data and extra app features—and supports ongoing development. Activate Premium in the EVNotify app under Settings → Subscription. Location tracking is off by default. Change the server URL only for a local or custom server.",
+        "data": {
+          "akey": "AKey",
+          "token": "Token",
+          "url": "Server URL"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update EVNotify token",
+        "description": "Enter the current token for this EVNotify account.",
+        "data": {
+          "token": "Token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect. Check the server URL and try again.",
+      "invalid_auth": "The AKey or token is invalid.",
+      "invalid_url": "Enter an HTTP or HTTPS server URL without credentials, query parameters, or a fragment."
+    },
+    "abort": {
+      "already_configured": "This EVNotify account is already configured for this server.",
+      "reauth_successful": "EVNotify credentials updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "EVNotify privacy options",
+        "description": "Open EVNotify in the sidebar to view your vehicle. EVNotify Premium unlocks more vehicle data and extra app features—and supports ongoing development. Activate Premium in the EVNotify app under Settings → Subscription. Location tracking requires Premium. Enabling it requests GPS coordinates and adds a vehicle tracker and altitude/accuracy sensors. Disabling it stops requesting location data; previously recorded Home Assistant history is retained.",
+        "data": {
+          "location_tracking": "Enable vehicle location tracking"
+        }
+      }
+    }
+  }
+}

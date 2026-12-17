@@ -1,0 +1,22 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - ./ha-config:/config
+      - ./custom_components:/config/custom_components:ro
+    environment:
+      TZ: Europe/Berlin
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      fixture:
+        condition: service_started
+  fixture:
+    image: python:3.14-alpine
+    command: ["python", "/fixture/server.py"]
+    volumes:
+      - ./dev:/fixture:ro
+    ports:
+      - "127.0.0.1:3001:8080"

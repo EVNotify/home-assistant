@@ -1,0 +1,43 @@
+{
+  "title": "EVNotify",
+  "config": {
+    "step": {
+      "user": {
+        "title": "EVNotify verbinden",
+        "description": "Gib AKey und Token aus den Einstellungen der EVNotify-App ein. Nach der Einrichtung erscheint EVNotify automatisch in der Seitenleiste. Akkustand und Aktualisierungszeiten sind kostenlos. EVNotify Premium schaltet weitere Fahrzeugdaten und zusätzliche App-Funktionen frei – und unterstützt die Weiterentwicklung. Aktiviere Premium in der EVNotify-App unter Einstellungen → Abonnement. Die Standortverfolgung ist standardmäßig deaktiviert. Ändere die Server-URL nur für einen lokalen oder eigenen Server.",
+        "data": {
+          "akey": "AKey",
+          "token": "Token",
+          "url": "Server-URL"
+        }
+      },
+      "reauth_confirm": {
+        "title": "EVNotify-Token aktualisieren",
+        "description": "Gib den aktuellen Token für dieses EVNotify-Konto ein.",
+        "data": {
+          "token": "Token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen. Prüfe die Server-URL und versuche es erneut.",
+      "invalid_auth": "AKey oder Token ist ungültig.",
+      "invalid_url": "Gib eine HTTP- oder HTTPS-Server-URL ohne Zugangsdaten, Abfrageparameter oder Fragment ein."
+    },
+    "abort": {
+      "already_configured": "Dieses EVNotify-Konto ist für diesen Server bereits eingerichtet.",
+      "reauth_successful": "EVNotify-Zugangsdaten wurden aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "EVNotify-Datenschutzeinstellungen",
+        "description": "Öffne EVNotify in der Seitenleiste, um deine Fahrzeugdaten zu sehen. EVNotify Premium schaltet weitere Fahrzeugdaten und zusätzliche App-Funktionen frei – und unterstützt die Weiterentwicklung. Aktiviere Premium in der EVNotify-App unter Einstellungen → Abonnement. Die Standortverfolgung erfordert Premium. Sie ruft GPS-Koordinaten ab und fügt einen Fahrzeug-Tracker sowie Höhen- und Genauigkeitssensoren hinzu. Nach dem Deaktivieren werden keine Standortdaten mehr abgerufen. Bereits gespeicherte Verlaufsdaten in Home Assistant bleiben erhalten.",
+        "data": {
+          "location_tracking": "Fahrzeugstandort verfolgen"
+        }
+      }
+    }
+  }
+}
