@@ -4,11 +4,12 @@
     "step": {
       "user": {
         "title": "EVNotify verbinden",
-        "description": "Gib AKey und Token aus den Einstellungen der EVNotify-App ein. Nach der Einrichtung erscheint EVNotify automatisch in der Seitenleiste. Akkustand und Aktualisierungszeiten sind kostenlos. EVNotify Premium schaltet weitere Fahrzeugdaten und zusätzliche App-Funktionen frei – und unterstützt die Weiterentwicklung. Aktiviere Premium in der EVNotify-App unter Einstellungen → Abonnement. Die Standortverfolgung ist standardmäßig deaktiviert. Ändere die Server-URL nur für einen lokalen oder eigenen Server.",
+        "description": "Wähle die API-Version deines Kontos und gib AKey und Token aus der EVNotify-App ein. V2 bietet alle verfügbaren Fahrzeugdaten kostenlos; bei V3 schaltet Premium weitere Daten frei. EVNotify erscheint nach der Einrichtung in der Seitenleiste. Die Standortverfolgung ist standardmäßig aus. Lasse die Server-URL leer für den Standardserver: V2 {v2_url}, V3 {v3_url}. Die API-Version wird nicht automatisch erkannt.",
         "data": {
           "akey": "AKey",
           "token": "Token",
-          "url": "Server-URL"
+          "url": "Server-URL (optional)",
+          "api_version": "API-Version"
         }
       },
       "reauth_confirm": {
@@ -20,7 +21,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Verbindung fehlgeschlagen. Prüfe die Server-URL und versuche es erneut.",
+      "cannot_connect": "Verbindung fehlgeschlagen. Prüfe API-Version und Server-URL und versuche es erneut.",
       "invalid_auth": "AKey oder Token ist ungültig.",
       "invalid_url": "Gib eine HTTP- oder HTTPS-Server-URL ohne Zugangsdaten, Abfrageparameter oder Fragment ein."
     },
@@ -33,10 +34,18 @@
     "step": {
       "init": {
         "title": "EVNotify-Datenschutzeinstellungen",
-        "description": "Öffne EVNotify in der Seitenleiste, um deine Fahrzeugdaten zu sehen. EVNotify Premium schaltet weitere Fahrzeugdaten und zusätzliche App-Funktionen frei – und unterstützt die Weiterentwicklung. Aktiviere Premium in der EVNotify-App unter Einstellungen → Abonnement. Die Standortverfolgung erfordert Premium. Sie ruft GPS-Koordinaten ab und fügt einen Fahrzeug-Tracker sowie Höhen- und Genauigkeitssensoren hinzu. Nach dem Deaktivieren werden keine Standortdaten mehr abgerufen. Bereits gespeicherte Verlaufsdaten in Home Assistant bleiben erhalten.",
+        "description": "Öffne EVNotify in der Seitenleiste, um deine Fahrzeugdaten zu sehen. Die Standortverfolgung ist bei V2 kostenlos und erfordert bei V3 Premium. Sie ruft GPS-Koordinaten ab und fügt einen Fahrzeug-Tracker sowie verfügbare Standortwerte hinzu (V2: Geschwindigkeit und Genauigkeit; V3: Höhe und Genauigkeit). Nach dem Deaktivieren werden keine Standortdaten mehr abgerufen. Bereits gespeicherte Verlaufsdaten in Home Assistant bleiben erhalten.",
         "data": {
           "location_tracking": "Fahrzeugstandort verfolgen"
         }
+      }
+    }
+  },
+  "selector": {
+    "api_version": {
+      "options": {
+        "v3": "V3 — Aktuelle API",
+        "v2": "V2 — Alte API"
       }
     }
   }

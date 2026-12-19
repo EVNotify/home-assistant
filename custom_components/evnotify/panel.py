@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component, async_when_setup
 
-from .const import DOMAIN
+from .const import API_V3, CONF_API_VERSION, DOMAIN
 
 DATA_PANEL = f"{DOMAIN}_panel"
 PANEL_PATH = "evnotify"
@@ -119,6 +119,8 @@ class EVNotifyPanel:
             result.append(
                 {
                     "entry_id": entry_id,
+                    "api_version": entry.data.get(CONF_API_VERSION, API_V3),
+                    "full_telemetry": snapshot.full_telemetry if snapshot else False,
                     "premium": snapshot.premium if snapshot else None,
                     "premium_until": snapshot.premium_until if snapshot else None,
                     "api_available": coordinator.last_update_success,

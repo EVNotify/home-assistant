@@ -4,11 +4,12 @@
     "step": {
       "user": {
         "title": "Connect EVNotify",
-        "description": "Enter the AKey and token from your EVNotify app settings. After setup, EVNotify appears automatically in the sidebar. Battery percentage and update times are free. EVNotify Premium unlocks more vehicle data and extra app features—and supports ongoing development. Activate Premium in the EVNotify app under Settings → Subscription. Location tracking is off by default. Change the server URL only for a local or custom server.",
+        "description": "Choose your account’s API version and enter the AKey and token from the EVNotify app. V2 includes all available telemetry for free; V3 Premium unlocks additional data. EVNotify appears in the sidebar after setup. Location tracking is off by default. Leave the server URL blank for the default: V2 {v2_url}, V3 {v3_url}. The API version is not detected automatically.",
         "data": {
           "akey": "AKey",
           "token": "Token",
-          "url": "Server URL"
+          "url": "Server URL (optional)",
+          "api_version": "API version"
         }
       },
       "reauth_confirm": {
@@ -20,7 +21,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect. Check the server URL and try again.",
+      "cannot_connect": "Unable to connect. Check the API version and server URL and try again.",
       "invalid_auth": "The AKey or token is invalid.",
       "invalid_url": "Enter an HTTP or HTTPS server URL without credentials, query parameters, or a fragment."
     },
@@ -33,10 +34,18 @@
     "step": {
       "init": {
         "title": "EVNotify privacy options",
-        "description": "Open EVNotify in the sidebar to view your vehicle. EVNotify Premium unlocks more vehicle data and extra app features—and supports ongoing development. Activate Premium in the EVNotify app under Settings → Subscription. Location tracking requires Premium. Enabling it requests GPS coordinates and adds a vehicle tracker and altitude/accuracy sensors. Disabling it stops requesting location data; previously recorded Home Assistant history is retained.",
+        "description": "Open EVNotify in the sidebar to view your vehicle. Location tracking is free on V2 and requires Premium on V3. Enabling it requests GPS coordinates and adds a vehicle tracker and available location readings (V2: speed and accuracy; V3: altitude and accuracy). Disabling it stops requesting location data; previously recorded Home Assistant history is retained.",
         "data": {
           "location_tracking": "Enable vehicle location tracking"
         }
+      }
+    }
+  },
+  "selector": {
+    "api_version": {
+      "options": {
+        "v3": "V3 — Current API",
+        "v2": "V2 — Legacy API"
       }
     }
   }

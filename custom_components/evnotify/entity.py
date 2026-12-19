@@ -5,7 +5,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_AKEY, DOMAIN
+from .const import API_V2, CONF_AKEY, DOMAIN
 from .coordinator import EVNotifyCoordinator
 
 
@@ -21,7 +21,8 @@ class EVNotifyEntity(CoordinatorEntity[EVNotifyCoordinator]):
         self._attr_unique_id = f"{entry.unique_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.unique_id)},
-            name=f"EVNotify {entry.data[CONF_AKEY]}",
+            name=f"EVNotify {entry.data[CONF_AKEY]}"
+            + (" (V2)" if coordinator.data.api_version == API_V2 else ""),
             manufacturer="EVNotify",
             model="Vehicle telemetry",
         )
@@ -31,7 +32,7 @@ class EVNotifyEntity(CoordinatorEntity[EVNotifyCoordinator]):
         return bool(
             super().available
             and self.coordinator.data
-            and (not self.premium or self.coordinator.data.premium)
+            and (not self.premium or self.coordinator.data.full_telemetry)
             and self.coordinator.data.data.get(self.key) is not None
         )
 
@@ -49,13 +50,21 @@ async def async_discover_entities(hass, entry, async_add_entities, specs, factor
     def discover():
         entities = []
         for spec in specs:
+            if not coordinator.data.supports(spec.key):
+                continue
+            if (
+                coordinator.data.api_version == API_V2
+                and spec.key == "speed"
+                and not coordinator.location_enabled
+            ):
+                continue
             if spec.key in added:
                 continue
             if spec.location and not coordinator.location_enabled:
                 continue
             if (
                 spec.premium
-                and not coordinator.data.premium
+                and not coordinator.data.full_telemetry
                 and f"{entry.unique_id}_{spec.key}" not in registered
             ):
                 continue

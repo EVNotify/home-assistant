@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import EVNotifyClient
-from .const import CONF_AKEY, PLATFORMS
+from .const import API_V3, CONF_AKEY, CONF_API_VERSION, PLATFORMS
 from .coordinator import EVNotifyCoordinator
 from .panel import async_add_panel_entry, async_remove_panel_entry
 
@@ -20,6 +20,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EVNotifyConfigEntry) -> 
         entry.data[CONF_URL],
         entry.data[CONF_AKEY],
         entry.data[CONF_TOKEN],
+        entry.data.get(CONF_API_VERSION, API_V3),
     )
     coordinator = EVNotifyCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
@@ -43,3 +44,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: EVNotifyConfigEntry) ->
 async def async_reload_entry(hass: HomeAssistant, entry: EVNotifyConfigEntry) -> None:
     """Apply location and reauthentication changes."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: EVNotifyConfigEntry) -> bool:
+    """Existing accounts use V3. Preserve their identity, server and entity registrations."""
+    if entry.version > 2:
+        return False
+    if entry.version == 1:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_API_VERSION: API_V3}, version=2
+        )
+    return True

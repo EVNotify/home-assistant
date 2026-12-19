@@ -34,6 +34,16 @@ class EVNotifyTracker(EVNotifyEntity, TrackerEntity):
         return bool(super().available and self.coordinator.data.data.get("longitude") is not None)
 
     @property
+    def extra_state_attributes(self):
+        if not self.available:
+            return {}
+        return {
+            key: self.coordinator.data.data[key]
+            for key in ("locationTimestamp", "locationUpdatedAt")
+            if self.coordinator.data.data.get(key) is not None
+        }
+
+    @property
     def latitude(self):
         return self.coordinator.data.data.get("latitude") if self.available else None
 

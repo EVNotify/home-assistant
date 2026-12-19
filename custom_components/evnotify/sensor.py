@@ -41,6 +41,40 @@ def measurement(key, name, device_class, unit, *, total=False, **kwargs):
 
 
 SENSORS = (
+    EVNotifySensorDescription(
+        key="lastSocUpdate",
+        name="Last SOC update",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        premium=False,
+    ),
+    EVNotifySensorDescription(
+        key="lastExtendedUpdate",
+        name="Last extended data update",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        premium=False,
+    ),
+    measurement(
+        "batteryCellVoltageMin",
+        "Minimum cell voltage",
+        SensorDeviceClass.VOLTAGE,
+        UnitOfElectricPotential.VOLT,
+        suggested_display_precision=6,
+    ),
+    measurement(
+        "batteryCellVoltageMax",
+        "Maximum cell voltage",
+        SensorDeviceClass.VOLTAGE,
+        UnitOfElectricPotential.VOLT,
+        suggested_display_precision=6,
+    ),
+    measurement(
+        "batteryCellVoltageDelta",
+        "Cell voltage difference",
+        SensorDeviceClass.VOLTAGE,
+        UnitOfElectricPotential.VOLT,
+        suggested_display_precision=6,
+    ),
+    measurement("batteryFanSpeed", "Battery fan level", None, None),
     measurement("soc", "Battery", SensorDeviceClass.BATTERY, PERCENTAGE, premium=False),
     EVNotifySensorDescription(
         key="timestamp",
@@ -139,6 +173,8 @@ class EVNotifySensor(EVNotifyEntity, SensorEntity):
             return None
         snapshot = self.coordinator.data
         return {
+            "evnotify_api_version": snapshot.api_version if snapshot else None,
+            "evnotify_full_telemetry": snapshot.full_telemetry if snapshot else False,
             "evnotify_premium": snapshot.premium if snapshot else None,
             "evnotify_premium_until": snapshot.premium_until if snapshot else None,
             "evnotify_api_available": self.coordinator.last_update_success,
