@@ -15,6 +15,7 @@ docker compose up -d
 
 Open `http://localhost:8123`, complete Home Assistant onboarding, and add EVNotify:
 
+- **API version:** `V3` or `V2` (both use the same local fixture)
 - **AKey:** `123456`
 - **Token:** `01234567890123456789`
 - **Server URL:** `http://fixture:8080`
@@ -30,7 +31,10 @@ curl -X POST http://localhost:3001/scenario/expired
 curl -X POST http://localhost:3001/scenario/free
 ```
 
-Other scenarios: `empty`, `error`, `unauthorized`, and `malformed`. Wait up to one
+Other scenarios: `empty`, `error`, `unauthorized`, and `malformed`. For V2,
+`extended_error` and `location_error` simulate a single endpoint failing.
+V2 always exposes all telemetry, regardless of the free/Premium scenario;
+its sidebar shows a donation card instead of a Premium upsell. Wait up to one
 minute for each change. A scenario's telemetry timestamp stays fixed until you
 change the scenario again, allowing stale-data behavior to be checked.
 
@@ -43,7 +47,10 @@ bridge. Never use `localhost` for the host server from inside the container.
 Verify free/Premium responses, enable GPS, expire and renew Premium, restart
 Home Assistant while expired, and confirm the same entities recover. Create a
 simple battery-threshold automation to check that sensor updates trigger actions.
-Test a changed token through the reauthentication flow. Shut down with
+Test a changed token through the reauthentication flow. Add a V2 fixture account
+alongside V3 and verify separate entities, stream timestamps, cell voltages, fan
+level, GPS opt-in, and recovery after an endpoint failure. Restart to confirm
+entity IDs persist. Existing V3 accounts migrate automatically without ID changes. Shut down with
 `docker compose down`; local configuration remains available for the next run.
 
 ## Development and checks

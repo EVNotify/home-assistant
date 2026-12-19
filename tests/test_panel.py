@@ -31,7 +31,7 @@ async def test_shared_panel_lifecycle_and_static_asset_reuse(hass):
         assert register.call_args.kwargs["frontend_url_path"] == "evnotify"
         assert register.call_args.kwargs["sidebar_title"] == "EVNotify"
         assert register.call_args.kwargs["require_admin"] is False
-        assert "/0.2.0/" in register.call_args.kwargs["module_url"]
+        assert "/0.3.0/" in register.call_args.kwargs["module_url"]
         assert http.async_register_static_paths.call_count == 1
 
         await async_add_panel_entry(hass, "second")
@@ -72,6 +72,8 @@ async def test_status_subscription_survives_missing_data_and_outages(hass, entry
     status = connection.send_event.call_args.args[1][0]
     assert status == {
         "entry_id": entry.entry_id,
+        "api_version": "v3",
+        "full_telemetry": False,
         "premium": False,
         "premium_until": None,
         "api_available": True,

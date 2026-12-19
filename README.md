@@ -8,13 +8,14 @@ Watch your battery, build dashboards, and create automations from your vehicle
 readings—all from Home Assistant.
 
 - An EVNotify vehicle page, added automatically to your sidebar.
-- Battery state of charge for free; charging data, temperatures, energy, and more
-  with Premium, depending on what your vehicle uploads.
-- Optional Premium location tracking, disabled by default.
+- Support for EVNotify V2 and V3, including custom servers.
+- All available telemetry free on V2; battery state of charge free on V3, with
+  charging data, temperatures, energy, and more through V3 Premium.
+- Optional location tracking, disabled by default; requires Premium on V3.
 - Multiple accounts and an English/German interface that works on mobile and in
   dark mode.
 
-EVNotify Premium also unlocks extra app features and supports ongoing
+On V3, EVNotify Premium also unlocks extra app features and supports ongoing
 development. Activate it in the EVNotify app under **Settings → Subscription**.
 
 Requires **Home Assistant 2026.11+** and an **EVNotify account**.
@@ -36,11 +37,12 @@ recurring server costs.
 
 ## Quick configuration
 
-1. Enter the **AKey** and **token** from your EVNotify app settings. Leave the
-   server URL at its default, `https://api.evnotify.de`.
+1. Select **V3** or **V2** and enter the **AKey** and **token** from your EVNotify
+   app settings. Leave the optional server URL blank to use the matching default
+   (`https://api.evnotify.de` for V3; `https://app.evnotify.de` for V2).
 2. Open **EVNotify** in Home Assistant's sidebar to see your vehicle.
 3. To enable optional location tracking, open the integration's **Configure**
-   options. Location tracking requires Premium.
+   options. Location tracking is free on V2 and requires Premium on V3.
 
 Your sensors can also be added to other dashboards and used in automations.
 For manual installation, account management, data availability, and known

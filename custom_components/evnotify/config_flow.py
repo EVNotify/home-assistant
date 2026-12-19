@@ -10,7 +10,16 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import CannotConnect, EVNotifyClient, InvalidAuth, normalize_url
-from .const import CONF_AKEY, CONF_LOCATION, DEFAULT_URL, DOMAIN, account_id
+from .const import (
+    API_V2,
+    API_V3,
+    CONF_AKEY,
+    CONF_API_VERSION,
+    CONF_LOCATION,
+    DEFAULT_URLS,
+    DOMAIN,
+    account_id,
+)
 
 TOKEN_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
@@ -25,7 +34,7 @@ def credentials_valid(akey: str, token: str) -> bool:
 class EVNotifyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Configure an EVNotify vehicle account."""
 
-    VERSION = 1
+    VERSION = 2
 
     async def async_step_user(self, user_input=None):
         """Validate account access without requiring Premium or uploaded data."""
@@ -34,13 +43,16 @@ class EVNotifyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             akey = user_input[CONF_AKEY].strip()
             token = user_input[CONF_TOKEN].strip()
             try:
-                url = normalize_url(user_input.get(CONF_URL, DEFAULT_URL))
+                api_version = user_input.get(CONF_API_VERSION, API_V3)
+                url = normalize_url(
+                    user_input.get(CONF_URL, "").strip() or DEFAULT_URLS[api_version]
+                )
                 if not credentials_valid(akey, token):
                     raise InvalidAuth
-                await self.async_set_unique_id(account_id(url, akey))
+                await self.async_set_unique_id(account_id(url, akey, api_version))
                 self._abort_if_unique_id_configured()
                 await EVNotifyClient(
-                    async_get_clientsession(self.hass), url, akey, token
+                    async_get_clientsession(self.hass), url, akey, token, api_version
                 ).async_snapshot()
             except ValueError:
                 errors[CONF_URL] = "invalid_url"
@@ -50,17 +62,34 @@ class EVNotifyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             else:
                 return self.async_create_entry(
-                    title=f"EVNotify {akey}",
-                    data={CONF_URL: url, CONF_AKEY: akey, CONF_TOKEN: token},
+                    title=f"EVNotify {akey}" + (" (V2)" if api_version == API_V2 else ""),
+                    data={
+                        CONF_URL: url,
+                        CONF_AKEY: akey,
+                        CONF_TOKEN: token,
+                        CONF_API_VERSION: api_version,
+                    },
                 )
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_AKEY): str,
-                    vol.Required(CONF_TOKEN): TOKEN_SELECTOR,
-                    vol.Optional(CONF_URL, default=DEFAULT_URL): str,
-                }
+            description_placeholders={
+                "v2_url": DEFAULT_URLS[API_V2],
+                "v3_url": DEFAULT_URLS[API_V3],
+            },
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Required(CONF_API_VERSION, default=API_V3): selector.SelectSelector(
+                            selector.SelectSelectorConfig(
+                                options=[API_V3, API_V2], translation_key="api_version"
+                            )
+                        ),
+                        vol.Required(CONF_AKEY): str,
+                        vol.Required(CONF_TOKEN): TOKEN_SELECTOR,
+                        vol.Optional(CONF_URL, default=""): str,
+                    }
+                ),
+                user_input,
             ),
             errors=errors,
         )
@@ -82,6 +111,7 @@ class EVNotifyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     entry.data[CONF_URL],
                     entry.data[CONF_AKEY],
                     token,
+                    entry.data.get(CONF_API_VERSION, API_V3),
                 ).async_snapshot()
             except InvalidAuth:
                 errors["base"] = "invalid_auth"

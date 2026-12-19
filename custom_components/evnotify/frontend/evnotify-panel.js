@@ -12,6 +12,13 @@ const COPY = {
     sample: "Vehicle sample",
     uploaded: "Server update",
     free: "EVNotify Free",
+    legacy: "EVNotify V2 · All telemetry",
+    socUpdate: "SOC update",
+    extendedUpdate: "Extended data update",
+    supportTitle: "Support EVNotify",
+    support:
+      "Support EVNotify development and help cover growing server costs. Donations are welcome.",
+    donate: "Donate with PayPal",
     premium: "Premium active",
     unknown: "Waiting for account status",
     expires: "Active until",
@@ -45,6 +52,10 @@ const COPY = {
       socDisplay: "Display state of charge",
       socBMS: "BMS state of charge",
       soh: "Battery health",
+      batteryCellVoltageMin: "Minimum cell voltage",
+      batteryCellVoltageMax: "Maximum cell voltage",
+      batteryCellVoltageDelta: "Cell voltage difference",
+      batteryFanSpeed: "Battery fan level",
       auxBatteryVoltage: "Auxiliary battery voltage",
       dcBatteryVoltage: "Battery voltage",
       dcBatteryCurrent: "Battery current",
@@ -77,6 +88,13 @@ const COPY = {
     sample: "Fahrzeugmessung",
     uploaded: "Serveraktualisierung",
     free: "EVNotify Free",
+    legacy: "EVNotify V2 · Alle Fahrzeugdaten",
+    socUpdate: "SOC-Aktualisierung",
+    extendedUpdate: "Aktualisierung weiterer Daten",
+    supportTitle: "EVNotify unterstützen",
+    support:
+      "Unterstütze die Weiterentwicklung von EVNotify und hilf, die steigenden Serverkosten zu decken. Spenden sind willkommen.",
+    donate: "Mit PayPal spenden",
     premium: "Premium aktiv",
     unknown: "Kontostatus wird geladen",
     expires: "Aktiv bis",
@@ -111,6 +129,10 @@ const COPY = {
       socDisplay: "Angezeigter Akkustand",
       socBMS: "BMS-Akkustand",
       soh: "Akkugesundheit",
+      batteryCellVoltageMin: "Minimale Zellspannung",
+      batteryCellVoltageMax: "Maximale Zellspannung",
+      batteryCellVoltageDelta: "Zellspannungsdifferenz",
+      batteryFanSpeed: "Akkulüfterstufe",
       auxBatteryVoltage: "Spannung der Hilfsbatterie",
       dcBatteryVoltage: "Akkuspannung",
       dcBatteryCurrent: "Akkustrom",
@@ -134,7 +156,18 @@ const COPY = {
 };
 
 const GROUPS = [
-  ["batteryGroup", ["socDisplay", "socBMS", "soh", "auxBatteryVoltage"]],
+  [
+    "batteryGroup",
+    [
+      "socDisplay",
+      "socBMS",
+      "soh",
+      "auxBatteryVoltage",
+      "batteryCellVoltageMin",
+      "batteryCellVoltageMax",
+      "batteryCellVoltageDelta",
+    ],
+  ],
   [
     "chargingGroup",
     ["charging", "slowChargePort", "normalChargePort", "rapidChargePort"],
@@ -152,6 +185,7 @@ const GROUPS = [
       "batteryMaxTemperature",
       "batteryInletTemperature",
       "outsideTemperature",
+      "batteryFanSpeed",
     ],
   ],
 ];
@@ -185,7 +219,11 @@ function available(state) {
 export function formatValue(state, language, metric = "") {
   const copy = COPY[language];
   if (!available(state)) return "—";
-  if (["timestamp", "updatedAt"].includes(metric)) {
+  if (
+    ["timestamp", "updatedAt", "lastSocUpdate", "lastExtendedUpdate"].includes(
+      metric,
+    )
+  ) {
     const date = new Date(state.state);
     return Number.isNaN(date.getTime())
       ? "—"
@@ -201,9 +239,15 @@ export function formatValue(state, language, metric = "") {
   }
   const value = Number(state.state);
   const text = Number.isFinite(value)
-    ? new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(
-        value,
-      )
+    ? new Intl.NumberFormat(language, {
+        maximumFractionDigits: [
+          "batteryCellVoltageMin",
+          "batteryCellVoltageMax",
+          "batteryCellVoltageDelta",
+        ].includes(metric)
+          ? 6
+          : 2,
+      }).format(value)
     : state.state;
   return `${text}${state.attributes?.unit_of_measurement ? ` ${state.attributes.unit_of_measurement}` : ""}`;
 }
@@ -255,8 +299,16 @@ export function buildView(hass, registry, devices, selectedId, statuses = []) {
   const state = hass.states[account.battery];
   const attrs = state.attributes || {};
   const status = statuses.find((item) => item.entry_id === account.id);
+  const apiVersion =
+    (status ? status.api_version : attrs.evnotify_api_version) || "v3";
   const premiumValue = status ? status.premium : attrs.evnotify_premium;
-  const premium = typeof premiumValue === "boolean" ? premiumValue : null;
+  const premium =
+    apiVersion === "v2"
+      ? null
+      : typeof premiumValue === "boolean"
+        ? premiumValue
+        : null;
+  const fullTelemetry = apiVersion === "v2" || premium === true;
   const online =
     (status ? status.api_available : attrs.evnotify_api_available) === true;
   const locationEnabled =
@@ -268,17 +320,28 @@ export function buildView(hass, registry, devices, selectedId, statuses = []) {
   const reading = (key) => hass.states[account.entities[key]];
   const groups = GROUPS.map(([title, keys]) => ({
     title: copy[title],
-    rows: keys.map((key) => ({
-      key,
-      label: copy.metrics[key],
-      entity: account.entities[key],
-      value: formatValue(reading(key), language, key),
-    })),
+    rows: keys
+      .filter((key) => {
+        if (apiVersion !== "v2")
+          return ![
+            "batteryCellVoltageMin",
+            "batteryCellVoltageMax",
+            "batteryCellVoltageDelta",
+            "batteryFanSpeed",
+          ].includes(key);
+        return key !== "speed" || locationEnabled;
+      })
+      .map((key) => ({
+        key,
+        label: copy.metrics[key],
+        entity: account.entities[key],
+        value: formatValue(reading(key), language, key),
+      })),
   }));
   const tracker = reading("latitude");
   const coordinates =
     online &&
-    premium &&
+    fullTelemetry &&
     locationEnabled &&
     available(tracker) &&
     Number.isFinite(tracker.attributes?.latitude) &&
@@ -294,18 +357,34 @@ export function buildView(hass, registry, devices, selectedId, statuses = []) {
     accounts,
     account,
     premium,
+    apiVersion,
+    fullTelemetry,
     online,
     groups,
     coordinates,
     canConfigure: hass.user?.is_admin === true,
     battery: formatValue(state, language, "soc"),
-    sample: formatValue(reading("timestamp"), language, "timestamp"),
-    uploaded: formatValue(reading("updatedAt"), language, "updatedAt"),
+    timestamps: (apiVersion === "v2"
+      ? [
+          ["lastSocUpdate", copy.socUpdate],
+          ["lastExtendedUpdate", copy.extendedUpdate],
+        ]
+      : [
+          ["timestamp", copy.sample],
+          ["updatedAt", copy.uploaded],
+        ]
+    ).map(([key, label]) => ({
+      label,
+      value: formatValue(reading(key), language, key),
+    })),
     expires: premiumUntil
       ? formatValue({ state: premiumUntil }, language, "timestamp")
       : null,
     locationEnabled,
-    locationRows: ["altitude", "accuracy"].map((key) => ({
+    locationRows: (apiVersion === "v2"
+      ? ["accuracy"]
+      : ["altitude", "accuracy"]
+    ).map((key) => ({
       key,
       label: copy.metrics[key],
       entity: account.entities[key],
@@ -323,7 +402,7 @@ const STYLE = `
   .card{background:var(--ha-card-background,var(--card-background-color,#fff));border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--divider-color,#ddd));border-radius:var(--ha-card-border-radius,12px);padding:24px;box-shadow:var(--ha-card-box-shadow,none)}
   .battery-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.battery-value{font-size:48px;line-height:1.2;font-weight:500;margin:12px 0}.muted{color:var(--secondary-text-color);font-size:14px;line-height:1.5}.badge{display:inline-block;border:1px solid var(--divider-color);border-radius:30px;font-size:13px;font-weight:500;padding:6px 12px;white-space:nowrap}.active{color:var(--success-color,#168240)}
   dl{margin:0}dl div{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:9px 0}dt{color:var(--secondary-text-color);line-height:1.5}dd{margin:0;text-align:right;font-weight:500;white-space:nowrap}.timestamps{font-size:14px;border-top:1px solid var(--divider-color);padding-top:10px}.timestamps dd{font-weight:400;white-space:normal}
-  .plan{border-top:4px solid var(--primary-color)}.plan p{line-height:1.6;margin:0 0 18px;max-width:720px}.primary{border:0;border-radius:8px;padding:11px 18px;background:var(--primary-color);color:var(--text-primary-color,#fff);font-weight:500}.instructions{margin-top:20px;padding-top:18px;border-top:1px solid var(--divider-color)}.instructions h3{margin:0 0 8px;font-size:16px}.instructions p{margin:0}
+  .plan{border-top:4px solid var(--primary-color)}.plan p{line-height:1.6;margin:0 0 18px;max-width:720px}.primary{display:inline-block;text-decoration:none;border:0;border-radius:8px;padding:11px 18px;background:var(--primary-color);color:var(--text-primary-color,#fff);font-weight:500}.instructions{margin-top:20px;padding-top:18px;border-top:1px solid var(--divider-color)}.instructions h3{margin:0 0 8px;font-size:16px}.instructions p{margin:0}
   .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.grid .card{min-width:0}.row-button{border:0;padding:0;background:transparent;color:inherit;text-align:right}.row-button:hover{text-decoration:underline}.notice{padding:14px 18px;border-radius:8px;background:var(--ha-card-background,var(--card-background-color));border-left:4px solid var(--warning-color,#e99c00);line-height:1.5}.location a{color:var(--primary-color)}
   @media(max-width:650px){header{padding:8px 12px}main{padding:16px;gap:16px}.grid{grid-template-columns:1fr;gap:16px}.card{padding:18px}.battery-value{font-size:42px}.battery-top{flex-wrap:wrap}header a{font-size:12px}.timestamps div{align-items:flex-start;gap:12px}.timestamps dd{max-width:60%}}
 `;
@@ -438,7 +517,14 @@ export class EVNotifyPanel extends (globalThis.HTMLElement || class {}) {
     ]);
     if (signature === this._signature) return;
     this._signature = signature;
-    const { copy: t, account, premium, online } = model;
+    const {
+      copy: t,
+      account,
+      premium,
+      online,
+      apiVersion,
+      fullTelemetry,
+    } = model;
     if (account) this._selectedId = account.id;
     const e = escapeHTML;
     const row = (item) =>
@@ -452,19 +538,26 @@ export class EVNotifyPanel extends (globalThis.HTMLElement || class {}) {
       content = `<section class="card" role="status">${e(this._error ? t.loadError : this._ready ? t.noAccount : t.loading)}</section>`;
     } else {
       const plan =
-        premium === true ? t.premium : premium === false ? t.free : t.unknown;
+        apiVersion === "v2"
+          ? t.legacy
+          : premium === true
+            ? t.premium
+            : premium === false
+              ? t.free
+              : t.unknown;
       content = `${model.accounts.length > 1 ? `<div class="vehicle-select"><label for="vehicle">${e(t.vehicle)}</label><select id="vehicle">${model.accounts.map((item) => `<option value="${e(item.id)}" ${item.id === account.id ? "selected" : ""}>${e(item.name)}</option>`).join("")}</select></div>` : ""}
         ${!online ? `<div class="notice" role="status">${e(t.offline)}</div>` : ""}
         <section class="card" data-testid="battery-card">
-          <div class="battery-top"><h2>${e(account.name)}</h2><span class="badge ${premium ? "active" : ""}" data-testid="plan-status">${e(plan)}</span></div>
+          <div class="battery-top"><h2>${e(account.name)}</h2><span class="badge ${fullTelemetry ? "active" : ""}" data-testid="plan-status">${e(plan)}</span></div>
           <div class="muted">${e(t.battery)}</div><div class="battery-value">${model.battery === "—" ? "—" : e(model.battery)}</div>
           ${model.battery === "—" ? `<p class="muted">${e(t.noReading)}</p>` : ""}
           ${premium && model.expires ? `<p class="muted">${e(t.expires)} ${e(model.expires)}</p>` : ""}
-          <dl class="timestamps"><div><dt>${e(t.sample)}</dt><dd>${e(model.sample)}</dd></div><div><dt>${e(t.uploaded)}</dt><dd>${e(model.uploaded)}</dd></div></dl>
+          <dl class="timestamps">${model.timestamps.map((item) => `<div><dt>${e(item.label)}</dt><dd>${e(item.value)}</dd></div>`).join("")}</dl>
         </section>
-        ${premium === false ? `<section class="card plan" data-testid="premium-card"><h2>${e(t.free)}</h2><p>${e(t.benefits)}</p><button class="primary" id="activate" aria-expanded="${this._instructionsOpen}" aria-controls="upgrade-instructions">${e(t.activate)}</button>${this._instructionsOpen ? `<div class="instructions" id="upgrade-instructions"><h3>${e(t.instructionsTitle)}</h3><p>${e(t.instructions)}</p></div>` : ""}</section>` : ""}
+        ${apiVersion === "v2" ? `<section class="card plan" data-testid="donation-card"><h2>${e(t.supportTitle)}</h2><p>${e(t.support)}</p><a class="primary" href="https://paypal.me/GPlay97" target="_blank" rel="noopener noreferrer">${e(t.donate)}</a></section>` : ""}
+        ${apiVersion === "v3" && premium === false ? `<section class="card plan" data-testid="premium-card"><h2>${e(t.free)}</h2><p>${e(t.benefits)}</p><button class="primary" id="activate" aria-expanded="${this._instructionsOpen}" aria-controls="upgrade-instructions">${e(t.activate)}</button>${this._instructionsOpen ? `<div class="instructions" id="upgrade-instructions"><h3>${e(t.instructionsTitle)}</h3><p>${e(t.instructions)}</p></div>` : ""}</section>` : ""}
         ${
-          premium === true
+          fullTelemetry
             ? `<div class="grid" data-testid="telemetry-grid">${model.groups.map((group) => `<section class="card"><h2>${e(group.title)}</h2><dl>${group.rows.map(row).join("")}</dl></section>`).join("")}</div>
           <section class="card location"><h2>${e(t.location)}</h2>${model.locationEnabled ? `${model.coordinates ? `<dl><div><dt>${e(t.latitude)}</dt><dd>${e(model.coordinates.latitude)}</dd></div><div><dt>${e(t.longitude)}</dt><dd>${e(model.coordinates.longitude)}</dd></div></dl><p><a href="/map">${e(t.openMap)}</a></p>` : `<p class="muted">${e(t.locationWaiting)}</p>`}<dl>${model.locationRows.map(row).join("")}</dl>` : `<p class="muted">${e(t.locationOff)}</p>${model.canConfigure ? `<a href="/config/integrations/integration/evnotify">${e(t.configure)}</a>` : ""}`}</section>`
             : ""

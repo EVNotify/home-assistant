@@ -11,7 +11,7 @@
    job to pass: frontend tests, minimum/current Home Assistant tests, Hassfest,
    and the HACS validator. Review branding warnings in the validation output.
 3. Keep `manifest.json`, `pyproject.toml`, and `package.json` versions aligned.
-   Create a matching version tag and GitHub release (current version `0.2.0`).
+   Create a matching version tag and GitHub release (current version `0.3.0`).
    Keep `uv.lock` current when changing dependencies.
 4. Check the [quick start](../README.md#install) and a fresh installation before
    sharing the release.

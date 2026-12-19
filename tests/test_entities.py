@@ -164,3 +164,96 @@ async def test_battery_threshold_automation(hass, entry, mock_api):
     await coordinator.async_refresh()
     await hass.async_block_till_done()
     assert len(events) == 1
+
+
+async def test_v2_all_telemetry_without_premium_and_version_specific_entities(
+    hass, entry, mock_api
+):
+    from custom_components.evnotify.const import API_V2, CONF_API_VERSION
+
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, version=2, data={**entry.data, CONF_API_VERSION: API_V2}
+    )
+    mock_api.return_value = Snapshot(
+        None,
+        None,
+        {
+            **PREMIUM_DATA,
+            "lastSocUpdate": "2026-12-19T12:00:00+00:00",
+            "lastExtendedUpdate": "2026-12-19T12:00:01+00:00",
+            "batteryCellVoltageMin": 3.6,
+            "batteryCellVoltageMax": 3.62,
+            "batteryCellVoltageDelta": 0.02,
+            "batteryFanSpeed": 0,
+        },
+        API_V2,
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    assert state(hass, entry, "soc").attributes["evnotify_premium"] is None
+    assert state(hass, entry, "soc").attributes["evnotify_api_version"] == API_V2
+    assert state(hass, entry, "soc").attributes["evnotify_full_telemetry"] is True
+    assert state(hass, entry, "socBMS").state == "70"
+    assert state(hass, entry, "charging", "binary_sensor").state == "off"
+    assert state(hass, entry, "batteryCellVoltageMin").state == "3.6"
+    assert state(hass, entry, "batteryFanSpeed").attributes.get("unit_of_measurement") is None
+    assert state(hass, entry, "lastSocUpdate").state.startswith("2026-12-19T12:00:00")
+    for key in ("timestamp", "updatedAt", "altitude", "speed"):
+        assert state(hass, entry, key) is None
+    assert state(hass, entry, "latitude", "device_tracker") is None
+    cell_entity = state(hass, entry, "batteryCellVoltageMin").entity_id
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, entry, "batteryCellVoltageMin").entity_id == cell_entity
+    coordinator = entry.runtime_data
+    mock_api.side_effect = CannotConnect
+    await coordinator.async_refresh()
+    assert state(hass, entry, "socBMS").state == STATE_UNAVAILABLE
+    mock_api.side_effect = None
+    mock_api.return_value = Snapshot(None, None, {"soc": None}, API_V2)
+    await coordinator.async_refresh()
+    assert state(hass, entry, "socBMS").state == STATE_UNAVAILABLE
+    assert coordinator.data.full_telemetry
+
+
+async def test_v2_location_opt_in_and_disabling(hass, entry, mock_api):
+    from custom_components.evnotify.const import API_V2, CONF_API_VERSION
+
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry,
+        version=2,
+        options={CONF_LOCATION: True},
+        data={**entry.data, CONF_API_VERSION: API_V2},
+    )
+    mock_api.return_value = Snapshot(
+        None,
+        None,
+        {
+            "soc": 10,
+            "latitude": 0,
+            "longitude": 0,
+            "speed": 36,
+            "accuracy": 8,
+            "locationTimestamp": "2026-12-19T12:00:00+00:00",
+            "locationUpdatedAt": "2026-12-19T12:00:02+00:00",
+        },
+        API_V2,
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    tracker = state(hass, entry, "latitude", "device_tracker")
+    assert tracker.attributes["latitude"] == tracker.attributes["longitude"] == 0
+    assert tracker.attributes["locationTimestamp"].startswith("2026-12-19T12:00:00")
+    assert state(hass, entry, "speed").state == "36"
+    assert state(hass, entry, "altitude") is None
+    mock_api.assert_called_once_with(location=True)
+    # The HTTP adapter removes location from the next complete snapshot.
+    mock_api.return_value = Snapshot(None, None, {"soc": 10}, API_V2)
+    hass.config_entries.async_update_entry(entry, options={CONF_LOCATION: False})
+    await hass.async_block_till_done()
+    assert mock_api.call_args.kwargs == {"location": False}
+    assert state(hass, entry, "latitude", "device_tracker").state == STATE_UNAVAILABLE
+    assert state(hass, entry, "speed").state == STATE_UNAVAILABLE
